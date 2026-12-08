@@ -1,9 +1,9 @@
-## Interface: 11509, 16001, 20506, 30405, 40402, 50504, 120100, 120105, 120107
+## Interface: 11509, 16001, 20506, 30405, 40402, 50504, 120105, 120107
 ## IconTexture: 2056011
 ## Title: MiniLoot
 ## Notes: Reduces chat related spam by a whole deal!
 ## Author: Vladinator
-## Version: 12.1.5.261121b
+## Version: 12.1.7.261207
 ## SavedVariables: MiniLootDB, MiniLootDB2, MiniLootRemixDB2
 ## OptionalDeps: Chattynator
 ## X-Curse-Project-ID: 43440
