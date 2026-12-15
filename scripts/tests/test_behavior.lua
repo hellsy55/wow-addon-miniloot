@@ -76,6 +76,27 @@ loadModule("output")
 local db = ns.Settings.db
 db.Filters = {}
 
+do
+    local formatGainLoss = ns.Utils.FormatNumberGainLoss
+    local sumPretty = ns.Utils.SumByKeyPretty
+
+    assert(formatGainLoss(120, 120) == "|cff33FF33120|r")
+    assert(formatGainLoss(-120, -120) == "|cffFF3333-120|r")
+    assert(formatGainLoss(-120, -120, true) == "-120")
+    assert(formatGainLoss(0, 0) == "|cffFFFFFF0|r")
+
+    local function checkNet(gainType, lossType)
+        local text, total = sumPretty({ { Type = gainType, Value = 40 }, { Type = lossType, Value = 60 } }, "Value")
+        assert(total == -20 and text == "|cffFF3333-20|r")
+        text, total = sumPretty({ { Type = gainType, Value = 60 }, { Type = lossType, Value = 60 } }, "Value")
+        assert(total == 0 and text == "|cffFFFFFF0|r")
+    end
+
+    checkNet("Reputation", "ReputationLoss")
+    checkNet("ReputationWarband", "ReputationLossWarband")
+    checkNet("Experience", "ExperienceLoss")
+end
+
 local function has(text, part)
     assert(text:find(part, 1, true), text .. " is missing " .. part)
 end

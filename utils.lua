@@ -683,7 +683,7 @@ end
 ---@param skipColor? boolean
 ---@return string
 local function FormatNumberGainLoss(value, delta, skipColor)
-    local text = FormatNumber(abs(value))
+    local text = FormatNumber(math.abs(value))
     text = format("%s%s", value < 0 and "-" or "", text)
     if not skipColor then
         text = ColorByDelta(text, delta)
