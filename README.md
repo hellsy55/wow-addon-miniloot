@@ -15,68 +15,43 @@ Features
 
 Local validation before committing
 ------------------
-After applying an incremental ZIP, validate the current working tree (including
-new and uncommitted Lua files), then review it in GitHub Desktop. Validation does
-not stage files, synchronize branches, install the addon, or publish anything.
 
-On this Windows checkout, first verify the root and branch with the installed Git:
+After applying an incremental ZIP, preview the working tree with `--worktree`
+to include new and uncommitted Lua files. Then stage the intended changes and
+run the same checkpoint without `--worktree` to validate the exact staged
+commit. Review the staged diff and the validation result before committing.
 
-```powershell
-$repo = 'C:\Users\jonat\Desktop\MiniLoot\Github\wow-addon-miniloot'
-$git = 'C:\Program Files\Git\cmd\git.exe'
-$actualRoot = & $git -C $repo rev-parse --show-toplevel
-if ($LASTEXITCODE -ne 0) { throw 'Cannot identify the repository' }
-if ([IO.Path]::GetFullPath($actualRoot) -ne [IO.Path]::GetFullPath($repo)) {
-    throw 'Unexpected repository root'
-}
-$branch = & $git -C $repo symbolic-ref --short HEAD
-if ($LASTEXITCODE -ne 0 -or $branch -ne 'new-features') {
-    throw 'Validation procedure requires new-features'
-}
-& $git -C $repo status --short --branch
-if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect the working tree' }
-Set-Location -LiteralPath $repo
-```
-
-Use a real existing Python 3 executable; do not assume the `py -3` launcher works.
-The existing discovery helper reports the runtime without installing anything:
+On Windows, open PowerShell in the MiniLoot checkout. Use an existing Python
+3.12 installation and trusted Lua 5.1 interpreter and compiler. Replace the
+example paths with the absolute paths on your system. The Lua options may be
+omitted when the trusted executables are already on PATH.
 
 ```powershell
-# Adjust only if your existing Python installation uses another location.
-$candidatePython = 'C:\Users\jonat\AppData\Local\Programs\Python\Python312\python.exe'
-$runtimeJson = & $candidatePython -B scripts/maintenance_runtime.py
-if ($LASTEXITCODE -ne 0) { throw 'Python discovery failed' }
-$python = ($runtimeJson | ConvertFrom-Json).python
-if (-not $python) { throw 'No Python runtime returned' }
-& $python --version
+Set-Location -LiteralPath 'C:\Users\jonat\Desktop\MiniLoot\Github\wow-addon-miniloot'
+$python = 'C:\Users\jonat\AppData\Local\Programs\Python\Python312\python.exe'
+$lua = 'C:\Tools\Lua51\lua.exe'
+$luac = 'C:\Tools\Lua51\luac.exe'
+
+# Optional preview before staging the intended changes in GitHub Desktop
+& $python -B scripts/validate_precommit.py --worktree --lua $lua --luac $luac
+if ($LASTEXITCODE -ne 0) { throw 'Working tree validation failed' }
+
+# Run after staging, then record the printed BASE:TREE identity
+& $python -B scripts/validate_precommit.py --lua $lua --luac $luac
+if ($LASTEXITCODE -ne 0) { throw 'Staged validation failed' }
+
+# After staged review and immediately before committing, use the recorded value
+& $python -B scripts/validate_precommit.py --verify '<BASE:TREE from the passing run>'
+if ($LASTEXITCODE -ne 0) { throw 'Staged content changed; validate and review again' }
 ```
 
-Provide the absolute path of a previously obtained, trusted **Lua 5.1 compiler**.
-The following path is a placeholder, not a tool installed by this project:
-
-```powershell
-$luac = 'C:\Tools\Lua51\luac.exe' # Replace with your verified executable.
-if (-not (Test-Path -LiteralPath $luac -PathType Leaf)) {
-    throw 'Lua 5.1 compiler is unavailable; full validation cannot run'
-}
-& $python -B scripts/validate_addon.py --luac $luac
-if ($LASTEXITCODE -ne 0) { throw 'Addon validation failed' }
-$previousTestLuac = $env:MINILOOT_TEST_LUAC
-try {
-    $env:MINILOOT_TEST_LUAC = $luac
-    & $python -B -m unittest discover -s scripts/tests -v
-    if ($LASTEXITCODE -ne 0) { throw 'Python tests failed' }
-} finally {
-    $env:MINILOOT_TEST_LUAC = $previousTestLuac
-}
-```
-
-The validator checks the actual compiler banner and rejects other Lua versions
-and LuaJIT. It invokes `-p` separately for every Lua source without executing the
-addon or writing bytecode. No global installation or permanent PATH change is
-performed. Without a compiler, `--structure-only` explicitly reports a partial
-manifest check; it is not full validation. The real-compiler test is skipped when
-`MINILOOT_TEST_LUAC` is unset. Never interpret that skip as a successful Lua check.
+The checkpoint follows [Validate MiniLoot](.github/workflows/validate.yml).
+It verifies both Lua tools, runs the complete Python suite with the real
+compiler, exercises addon behavior with Lua 5.1, validates the manifest and Lua
+syntax, checks whitespace, and verifies preservation of the checkout and index.
+The runner does not stage files, install dependencies, or publish changes.
+Any staged change requires a fresh validation and staged review.
+Codex also follows the [approval checkpoint](.agents/references/precommit-validation.md).
 
 The shared `MiniLoot.toc` declares the supported interface versions in one
 comma-separated list. Its load sequence must be non-empty and reference existing
@@ -90,17 +65,13 @@ pushes, merges and configuration. They do not run maintenance against this
 checkout or contact the real remotes. Do not invoke `prepare_update.py` as a
 validation command. Use `-B` to avoid Python bytecode in the checkout.
 
-Record the base SHA with `& $git -C $repo rev-parse HEAD`, the current status and
-tool versions when reviewing results. Local results cover the working tree, not
-just HEAD; any subsequent edit requires revalidation. GitHub Actions independently
-checks out the event SHA, verifies the extracted SHA and logs tool versions. Its
-single read-only validation job runs on relevant pushes to `new-features` and
-manual dispatch on that branch. Documentation-only pushes are skipped. It does
-not gate or change the separate tag-based release workflow.
+GitHub Actions independently checks out the event SHA and logs tool versions.
+The validation job runs on relevant pushes to `new-features` and manual
+dispatch on that branch. Documentation-only pushes are skipped. The validation
+job is independent of the tag-based release workflow.
 
-These checks detect syntax and package-structure errors, not correct WoW API use,
-loot behavior, UI behavior, persistence migrations or compatibility with every
-game client. Test relevant behavior in WoW before installing or publishing.
+These checks cover offline behavior, syntax, and manifest structure. Client API
+behavior and compatibility with individual WoW builds require in-game testing.
 
 ### Quest experience by client build
 

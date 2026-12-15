@@ -47,10 +47,11 @@ Synchronize both branches independently from `upstream/master`. Never integrate 
 
 ## Commit and publication checkpoint
 
-Implementation authorization never authorizes a commit. Before EVERY commit, including a merge commit:
+Implementation authorization never authorizes a commit. Before EVERY commit made by Codex, including upstream merges, conflict resolutions, PRs, fixes, maintenance, and changes applied from ZIPs, follow [pre-commit validation](.agents/references/precommit-validation.md):
 1. Inspect all staged files and unstage unrelated files without discarding their contents.
-2. Show `git diff --cached --name-only`, `git diff --cached --name-status`, `git diff --cached --stat`, and the COMPLETE `git diff --cached`, without size exceptions.
-3. Wait for explicit user approval immediately before executing `git commit`; any subsequent staged change requires a new complete checkpoint and approval.
+2. Run the validation checkpoint on the exact staged contents. Missing, failed, or inconclusive checks block the commit.
+3. Show the validation result, `git diff --cached --name-only`, `git diff --cached --name-status`, `git diff --cached --stat`, and the COMPLETE `git diff --cached`, without size exceptions.
+4. Wait for explicit user approval. Recheck the validated staged identity immediately before executing `git commit`. Any subsequent staged change invalidates the validation and approval and requires a new complete checkpoint.
 
 Never commit automatically. Never publish preexisting local commits without reviewing them and receiving explicit publication authorization. Obtain all required approvals before pushing.
 Commit subjects must be a single imperative line in English: `Module (type): change`. Group same-module/type changes with `; `, separate distinct groups with `. `, and omit a trailing period. Example: `MiniLoot (fix): fix group loot rolls. Workflow (chore): update installation logic`.

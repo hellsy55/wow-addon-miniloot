@@ -8,4 +8,4 @@ For a chosen abort of an active merge, use `git merge --abort`. Report clearly t
 
 A nontrivial decision may use exactly one read-only deep_reviewer under AGENTS.md. Its advice is not authorization.
 
-For a, b, or c, apply only the chosen resolution, stage only relevant files, show the entire staged file list, staged stat, and COMPLETE staged diff again, and wait for explicit approval immediately before committing. Report the adopted resolution and any remaining pending work.
+For a, b, or c, apply only the chosen resolution and stage only relevant files. After the index is conflict-free, follow [pre-commit validation](../../../references/precommit-validation.md) and the complete staged review and approval in AGENTS.md. Report the adopted resolution and any remaining pending work.

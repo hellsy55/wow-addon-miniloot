@@ -16,7 +16,12 @@ def resolve_test_git(root):
     return helper.resolve_git(root, cloud_work=cloud_work)
 
 
-NATIVE_GIT = resolve_test_git(Path(__file__).resolve().parents[2])
+# An authorized staged validation runs this suite outside the canonical checkout.
+# Its production ownership and namespace checks still use the real Cloud checkout.
+TEST_SOURCE = Path(__file__).resolve().parents[2]
+if sys.platform.startswith("linux") and os.environ.get("MINILOOT_TEST_CLOUD_WORK") == "1":
+    TEST_SOURCE = helper.CLOUD_ROOT
+NATIVE_GIT = resolve_test_git(TEST_SOURCE)
 
 
 class PreparationTests(unittest.TestCase):

@@ -1,0 +1,11 @@
+# Pre-commit validation
+
+[Validate MiniLoot](../../.github/workflows/validate.yml) defines the required checks and runtime versions. Compare its current requirements with the checkpoint before relying on a pass. Keep the local runner aligned when the workflow changes. If an applicable check is missing locally, resolve the gap before requesting commit approval.
+
+After resolving conflicts and staging the complete intended commit, run `<absolute-python> -B scripts/validate_precommit.py` from the validated repository root. Use the existing Python discovery in [maintenance runtime](maintenance-runtime.md), with Python 3.12 as specified by the workflow. Use trusted existing Lua 5.1 binaries from PATH or supply their absolute paths with `--lua` and `--luac`. Validate both version banners. Missing or incompatible tools leave the commit pending. Do not install tools automatically or change PATH, hooks, or repository configuration. Forward `--cloud-work` only when the [Cloud adapter](cloud-environment.md) authorizes that context.
+
+The runner executes the Python suite (with `MINILOOT_TEST_LUAC` set to the verified compiler), the Lua behavior suite, and the official manifest and Lua syntax validator on an isolated copy of the complete staged tree, including unchanged tracked dependencies. It checks whitespace in the checkout and index and verifies preservation of the source checkout, index, and validation inputs. Keep the full unfiltered output and exit status. A working tree preview or a structure-only result cannot authorize a commit.
+
+After a passing run, record the printed `BASE:TREE` identity, show the full staged review required by [AGENTS.md](../../AGENTS.md), and wait for explicit approval. Immediately before committing, run `<absolute-python> -B scripts/validate_precommit.py --verify BASE:TREE` with the recorded value and the same environment adapter. Confirm the approved branch and any merge parents through the existing Git checks. If staged content changes after validation, or the identity check fails, repeat validation and the complete staged review and obtain new approval. Run a normal commit of the whole approved index, with no path arguments or `-a`.
+
+The runner performs no installation, fetch, synchronization, commit, or publication. Existing fast-forward, release, and ZIP delivery rules apply independently.
